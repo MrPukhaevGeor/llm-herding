@@ -9,6 +9,7 @@ Periodic call auction: рыночный механизм для фазы 0.
 from dataclasses import dataclass, field
 from typing import List, Optional, Dict
 import random
+import math
 
 
 @dataclass
@@ -45,10 +46,13 @@ def validate_order(order: Order, pf: Portfolio, max_price: float) -> Order:
     if order.side == "hold" or order.quantity <= 0:
         return Order(order.agent_id, "hold", 0, 0.0, order.raw_reasoning)
 
+    if not math.isfinite(order.limit_price) or order.limit_price <= 0:
+        return Order(order.agent_id, "hold", 0, 0.0, order.raw_reasoning)
+
+    # Check affordability at the same tick price that will enter the auction.
+    limit = round(max(0.01, min(order.limit_price, max_price)), 2)
     if order.side == "buy":
-        if order.limit_price <= 0:
-            return Order(order.agent_id, "hold", 0, 0.0, order.raw_reasoning)
-        affordable = int(pf.cash // order.limit_price)
+        affordable = int(pf.cash // limit)
         qty = min(order.quantity, affordable)
     elif order.side == "sell":
         qty = min(order.quantity, pf.shares)
@@ -58,8 +62,7 @@ def validate_order(order: Order, pf: Portfolio, max_price: float) -> Order:
     if qty <= 0:
         return Order(order.agent_id, "hold", 0, 0.0, order.raw_reasoning)
 
-    limit = max(0.01, min(order.limit_price, max_price))
-    return Order(order.agent_id, order.side, qty, round(limit, 2), order.raw_reasoning)
+    return Order(order.agent_id, order.side, qty, limit, order.raw_reasoning)
 
 
 def clear_auction(orders: List[Order], rng: random.Random) -> ClearingResult:

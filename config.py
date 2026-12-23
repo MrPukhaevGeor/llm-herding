@@ -5,6 +5,11 @@
 """
 import os
 from dataclasses import dataclass, asdict
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).with_name(".env"))
 
 # ---------------------------------------------------------------
 # ДОСТУП К API
